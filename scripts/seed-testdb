@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# gc-explorer test databases on the Compose `db` service. Replicates the
+# relevant initdb.d behavior of gc-explorer/docker-compose.tests.yml over the
+# network: `test_warehouse` is dropped, recreated, and seeded from
+# tests/db-seed/warehouse.sql. An empty test config database is created if
+# absent; Playwright globalSetup applies its fixtures there.
+# The config DB name must stay distinct from the dev `guardianconnector`
+# database, or E2E fixture seeding would clobber dev data. Idempotent and
+# gated by a marker file; remove the marker to reseed.
+set -euo pipefail
+
+WORKSPACE_ROOT="/workspace"
+STATE_DIR="$WORKSPACE_ROOT/.workspace"
+EXPLORER_DIR="$WORKSPACE_ROOT/gc-explorer"
+SEED_DIR="$EXPLORER_DIR/tests/db-seed"
+WAREHOUSE_SEED_FILE="$SEED_DIR/warehouse.sql"
+# v3: apply only the warehouse dump. The other SQL files belong to initdb and
+# Playwright globalSetup, respectively.
+MARKER="$STATE_DIR/testdb-seed-v3.complete"
+
+DB_HOST="${NUXT_TEST_DB_HOST:-db}"
+DB_PORT="${NUXT_TEST_DB_PORT:-5432}"
+DB_USER="${NUXT_TEST_DB_USER:-postgres}"
+DB_PASSWORD="${NUXT_TEST_DB_PASSWORD:-postgres}"
+DB_NAME="${NUXT_TEST_DATABASE:-test_warehouse}"
+CONFIG_DB_NAME="${NUXT_TEST_CONFIG_DATABASE:-guardianconnector_test}"
+DEV_DB_NAME="${NUXT_DATABASE:-guardianconnector}"
+
+log() {
+  printf '[gc-workspace-seed-testdb] %s\n' "$*"
+}
+
+fail() {
+  printf '[gc-workspace-seed-testdb] error: %s\n' "$*" >&2
+  exit 1
+}
+
+psql_exec() {
+  PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -v ON_ERROR_STOP=1 "$@"
+}
+
+database_exists() {
+  psql_exec -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='$1'" | grep -q 1
+}
+
+main() {
+  [[ -d "$SEED_DIR" ]] || fail "missing seed directory $SEED_DIR"
+  mkdir -p "$STATE_DIR"
+
+  [[ "$DB_NAME" != "$DEV_DB_NAME" ]] ||
+    fail "test database name must differ from the dev database '$DEV_DB_NAME'"
+  [[ "$CONFIG_DB_NAME" != "$DEV_DB_NAME" ]] ||
+    fail "test config database name must differ from the dev database '$DEV_DB_NAME'"
+
+  if [[ -f "$MARKER" ]]; then
+    log "test database seeding already completed"
+    return
+  fi
+
+  log "recreating $DB_NAME"
+  psql_exec -d postgres -c "DROP DATABASE IF EXISTS \"$DB_NAME\" WITH (FORCE);"
+  psql_exec -d postgres -c "CREATE DATABASE \"$DB_NAME\";"
+
+  [[ -f "$WAREHOUSE_SEED_FILE" ]] || fail "missing warehouse seed $WAREHOUSE_SEED_FILE"
+  log "applying $(basename "$WAREHOUSE_SEED_FILE") to $DB_NAME"
+  psql_exec -d "$DB_NAME" -f "$WAREHOUSE_SEED_FILE"
+
+  if ! database_exists "$CONFIG_DB_NAME"; then
+    log "creating empty $CONFIG_DB_NAME test config database"
+    psql_exec -d postgres -c "CREATE DATABASE \"$CONFIG_DB_NAME\";"
+  else
+    log "$CONFIG_DB_NAME test config database already exists"
+  fi
+
+  touch "$MARKER"
+  log "test database seeding complete"
+}
+
+main "$@"

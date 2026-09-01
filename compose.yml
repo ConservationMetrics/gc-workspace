@@ -1,0 +1,95 @@
+name: gc-workspace
+
+services:
+  workspace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Per-developer settings, including Git identity and optional repository
+    # overrides, are passed through without maintaining a Compose variable map.
+    env_file:
+      - .env
+    environment:
+      # Dev database shared by gc-explorer and gc-landing-page.
+      NUXT_DB_HOST: db
+      NUXT_DB_PORT: "5432"
+      NUXT_DB_USER: postgres
+      NUXT_DB_PASSWORD: postgres
+      NUXT_CONFIG_DATABASE: guardianconnector
+      NUXT_DATABASE: guardianconnector
+      NUXT_DB_SSL: "false"
+      # gc-explorer test databases, hosted on the same `db` server as dev
+      # (logical isolation, one container). Bootstrap seeds `test_warehouse`
+      # from gc-explorer/tests/db-seed and creates an empty config database
+      # for Playwright globalSetup. The config DB name must stay distinct from
+      # the dev `guardianconnector` database, or E2E fixture seeding would
+      # clobber dev data. E2E still needs the host Docker stack until the
+      # gc-explorer changes in TODO.md land.
+      NUXT_TEST_DB_HOST: db
+      NUXT_TEST_DB_PORT: "5432"
+      NUXT_TEST_DB_USER: postgres
+      NUXT_TEST_DB_PASSWORD: postgres
+      NUXT_TEST_DATABASE: test_warehouse
+      NUXT_TEST_CONFIG_DATABASE: guardianconnector_test
+    ports:
+      # Dev servers must bind 0.0.0.0 for these publishes to work.
+      - "127.0.0.1:3000:3000" # gc-explorer (nuxt dev)
+      - "127.0.0.1:8080:8080" # gc-landing-page (nuxt dev --port 8080)
+      - "127.0.0.1:3001:3001" # gc-docs (docusaurus start --port 3001)
+    volumes:
+      - type: volume
+        source: workspace_data
+        target: /workspace
+      - type: volume
+        source: dev_home
+        target: /home/dev
+    stdin_open: true
+    tty: true
+    user: dev
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    shm_size: 1gb
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - work_mem=16MB
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: guardianconnector
+    volumes:
+      - type: volume
+        source: postgres_data
+        target: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d guardianconnector"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+# Explicit names make persistence and the documented reset operation predictable.
+volumes:
+  workspace_data:
+    name: gc-workspace-data
+  dev_home:
+    name: gc-workspace-dev-home
+  postgres_data:
+    name: gc-workspace-postgres

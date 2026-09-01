@@ -1,0 +1,10 @@
+{
+  "name": "gc-workspace",
+  "dockerComposeFile": ["../compose.yml"],
+  "runServices": ["db", "workspace"],
+  "service": "workspace",
+  "workspaceFolder": "/workspace",
+  "remoteUser": "dev",
+  "postCreateCommand": "/usr/local/bin/gc-workspace-bootstrap",
+  "shutdownAction": "stopCompose"
+}

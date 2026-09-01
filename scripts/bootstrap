@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+WORKSPACE_ROOT="/workspace"
+STATE_DIR="$WORKSPACE_ROOT/.workspace"
+WORKSPACE_DEFAULTS_DIR="${WORKSPACE_DEFAULTS_DIR:-/usr/local/share/gc-workspace/workspace-root}"
+
+# Ordered manifest of "name:directory" entries. Setup is auto-detected per
+# repository: script/setup-dev wins, then the lockfile decides the installer,
+# otherwise setup is skipped. Override the manifest or the per-repo
+# *_REPOSITORY variables for forks or alternate sources.
+WORKSPACE_REPOS="${WORKSPACE_REPOS:-gc-deploy:gc-deploy
+gc-docs:gc-docs
+gc-explorer:gc-explorer
+gc-landing-page:gc-landing-page
+gc-scripts-hub:gc-scripts-hub}"
+
+log() {
+  printf '[gc-workspace] %s\n' "$*"
+}
+
+fail() {
+  printf '[gc-workspace] error: %s\n' "$*" >&2
+  exit 1
+}
+
+ensure_workspace() {
+  mkdir -p "$WORKSPACE_ROOT" "$STATE_DIR"
+
+  if [[ ! -w "$WORKSPACE_ROOT" || ! -w "$STATE_DIR" ]]; then
+    fail "$WORKSPACE_ROOT must be writable by uid $(id -u); check the named-volume ownership"
+  fi
+}
+
+install_default() {
+  local source="$1"
+  local destination="$2"
+
+  [[ -f "$source" ]] || fail "missing workspace default $source"
+
+  if [[ -e "$destination" ]]; then
+    log "$destination already exists; leaving it unchanged"
+    return
+  fi
+
+  mkdir -p "$(dirname "$destination")"
+  install -m 0644 "$source" "$destination"
+  log "installed workspace default $destination"
+}
+
+install_workspace_defaults() {
+  install_default "$WORKSPACE_DEFAULTS_DIR/AGENTS.md" "$WORKSPACE_ROOT/AGENTS.md"
+  install_default "$WORKSPACE_DEFAULTS_DIR/.zed/settings.json" "$WORKSPACE_ROOT/.zed/settings.json"
+
+  # Shared agent skills are installed once and never overwritten, so workspace
+  # customization survives while new defaults still arrive on rebuild.
+  if [[ -d "$WORKSPACE_DEFAULTS_DIR/.agents/skills" ]]; then
+    local skill
+    for skill in "$WORKSPACE_DEFAULTS_DIR/.agents/skills"/*/; do
+      [[ -d "$skill" ]] || continue
+      local name
+      name="$(basename "$skill")"
+      if [[ -e "$WORKSPACE_ROOT/.agents/skills/$name" ]]; then
+        log ".agents/skills/$name already exists; leaving it unchanged"
+      else
+        mkdir -p "$WORKSPACE_ROOT/.agents/skills"
+        cp -R "$skill" "$WORKSPACE_ROOT/.agents/skills/$name"
+        log "installed shared agent skill .agents/skills/$name"
+      fi
+    done
+  fi
+}
+
+wait_for_ssh_agent() {
+  local attempt
+
+  for attempt in $(seq 1 30); do
+    if [[ -n "${SSH_AUTH_SOCK:-}" && -S "$SSH_AUTH_SOCK" ]] && ssh-add -l >/dev/null 2>&1; then
+      log "forwarded SSH agent is available"
+      return
+    fi
+
+    if (( attempt == 1 )); then
+      log "waiting up to 30 seconds for a forwarded SSH agent with a usable identity"
+    fi
+
+    (( attempt < 30 )) && sleep 1
+  done
+
+  log "warning: no usable forwarded SSH identity after 30 seconds; private SSH clones may fail"
+}
+
+configure_git() {
+  [[ -n "${GIT_USER_NAME:-}" ]] && git config --global user.name "$GIT_USER_NAME"
+  [[ -n "${GIT_USER_EMAIL:-}" ]] && git config --global user.email "$GIT_USER_EMAIL"
+
+  if [[ -n "${GIT_SIGNING_KEY:-}" ]]; then
+    mkdir -p "$HOME/.ssh"
+    chmod 700 "$HOME/.ssh"
+    printf '%s\n' "$GIT_SIGNING_KEY" >"$HOME/.ssh/signing-key.pub"
+    chmod 600 "$HOME/.ssh/signing-key.pub"
+
+    if ! ssh-keygen -l -f "$HOME/.ssh/signing-key.pub" >/dev/null; then
+      fail "GIT_SIGNING_KEY must be one complete SSH public key"
+    fi
+
+    git config --global gpg.format ssh
+    git config --global user.signingkey "$HOME/.ssh/signing-key.pub"
+    git config --global commit.gpgsign true
+    log "configured SSH commit signing with the supplied public key"
+  fi
+}
+
+repository_env_value() {
+  local name="$1"
+  local var_name
+  var_name="$(printf '%s' "$name" | tr '[:lower:]-' '[:upper:]_')_REPOSITORY"
+  printf '%s' "${!var_name:-}"
+}
+
+default_repository() {
+  printf 'git@github.com:ConservationMetrics/%s.git' "$1"
+}
+
+clone_if_missing() {
+  local name="$1"
+  local repository="$2"
+  local destination="$3"
+
+  if [[ -e "$destination" ]]; then
+    [[ -d "$destination" ]] || fail "$destination exists but is not a directory"
+    [[ -d "$destination/.git" ]] || fail "$destination exists but is not a Git clone; refusing to replace it"
+    log "$name already exists; leaving it unchanged"
+    return
+  fi
+
+  [[ -n "$repository" ]] || fail "no repository configured for $name"
+
+  case "$repository" in
+    git@*:*|ssh://*|git+ssh://*) wait_for_ssh_agent ;;
+  esac
+
+  log "cloning $name into $destination"
+
+  # Accept a new host key only for first clone; subsequent SSH operations use known_hosts.
+  GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" git clone "$repository" "$destination"
+}
+
+setup_repo_once() {
+  local name="$1"
+  local dir="$2"
+  local marker="$STATE_DIR/$name-setup-v1.complete"
+
+  if [[ -f "$marker" ]]; then
+    log "$name first-run setup already completed"
+    return
+  fi
+
+  (
+    cd "$dir"
+
+    if [[ -f script/setup-dev ]]; then
+      log "running $name-owned setup script script/setup-dev"
+      bash script/setup-dev
+    elif [[ -f pnpm-lock.yaml ]]; then
+      log "installing $name dependencies with pnpm"
+      pnpm install --frozen-lockfile || pnpm install
+    elif [[ -f package-lock.json ]]; then
+      log "installing $name dependencies with npm"
+      npm ci --ignore-scripts || npm install --ignore-scripts
+    else
+      log "$name has no recognized setup script or package manifest; skipping dependency installation"
+    fi
+  )
+  touch "$marker"
+}
+
+wait_for_database() {
+  local host="$1" user="$2" db="$3"
+  local attempt
+
+  for attempt in $(seq 1 60); do
+    if pg_isready -q -h "$host" -p 5432 -U "$user" -d "$db"; then
+      log "database $db at $host is ready"
+      return
+    fi
+    sleep 1
+  done
+
+  fail "database $db at $host did not become ready after $attempt attempts"
+}
+
+main() {
+  local entry name dir repository
+
+  ensure_workspace
+  install_workspace_defaults
+  configure_git
+
+  while IFS= read -r entry; do
+    [[ "$entry" == *:* ]] || fail "invalid manifest entry '$entry' (expected name:directory)"
+    name="${entry%%:*}"
+    dir="${entry#*:}"
+    repository="$(repository_env_value "$name")"
+    [[ -n "$repository" ]] || repository="$(default_repository "$name")"
+    clone_if_missing "$name" "$repository" "$WORKSPACE_ROOT/$dir"
+  done <<<"$WORKSPACE_REPOS"
+
+  # Dev and test databases share the db service; the test databases are
+  # created by gc-workspace-seed-testdb below.
+  wait_for_database db postgres guardianconnector
+
+  while IFS= read -r entry; do
+    name="${entry%%:*}"
+    dir="${entry#*:}"
+    setup_repo_once "$name" "$WORKSPACE_ROOT/$dir"
+  done <<<"$WORKSPACE_REPOS"
+
+  if [[ -d "$WORKSPACE_ROOT/gc-explorer" ]]; then
+    /usr/local/bin/gc-workspace-seed-testdb
+  else
+    log "gc-explorer not present; skipping test database seeding"
+  fi
+
+  log "bootstrap complete; dev servers and agents start manually"
+}
+
+main "$@"

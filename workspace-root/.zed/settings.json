@@ -1,0 +1,21 @@
+{
+  "format_on_save": "on",
+  "formatter": "language_server",
+  "languages": {
+    "JavaScript": {
+      "formatter": "prettier"
+    },
+    "TypeScript": {
+      "formatter": "prettier"
+    },
+    "Vue.js": {
+      "formatter": "prettier"
+    },
+    "JSON": {
+      "formatter": "prettier"
+    },
+    "Markdown": {
+      "format_on_save": "off"
+    }
+  }
+}
