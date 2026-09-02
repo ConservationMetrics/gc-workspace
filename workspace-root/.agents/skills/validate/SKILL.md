@@ -5,8 +5,10 @@ description: Develop and test Windmill connector scripts in gc-scripts-hub — t
 
 # gc-scripts-hub connectors
 
-Work in `/workspace/gc-scripts-hub` (Python 3.11; tox manages per-connector
-virtual environments).
+Work in `/workspace/gc-scripts-hub`. It requires Python 3.11; tox manages
+per-connector virtual environments. The initial workspace image deliberately
+does not bundle that toolchain, so provision it only after the repository's own
+guidance confirms the requirement.
 
 ## Layout
 

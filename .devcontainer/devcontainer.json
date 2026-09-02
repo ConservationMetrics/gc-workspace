@@ -4,7 +4,18 @@
   "runServices": ["db", "workspace"],
   "service": "workspace",
   "workspaceFolder": "/workspace",
-  "remoteUser": "dev",
+  "remoteUser": "node",
+  "mounts": [
+    "type=bind,source=${localEnv:SSH_AUTH_SOCK},target=/ssh-agent"
+  ],
+  "remoteEnv": {
+    "SSH_AUTH_SOCK": "/ssh-agent"
+  },
+  "features": {
+    "ghcr.io/postfinance/devcontainer-features/opencode:1.1.0": {
+      "version": "latest"
+    }
+  },
   "postCreateCommand": "/usr/local/bin/gc-workspace-bootstrap",
   "shutdownAction": "stopCompose"
 }

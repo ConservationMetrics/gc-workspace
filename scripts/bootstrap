@@ -5,10 +5,9 @@ WORKSPACE_ROOT="/workspace"
 STATE_DIR="$WORKSPACE_ROOT/.workspace"
 WORKSPACE_DEFAULTS_DIR="${WORKSPACE_DEFAULTS_DIR:-/usr/local/share/gc-workspace/workspace-root}"
 
-# Ordered manifest of "name:directory" entries. Setup is auto-detected per
-# repository: script/setup-dev wins, then the lockfile decides the installer,
-# otherwise setup is skipped. Override the manifest or the per-repo
-# *_REPOSITORY variables for forks or alternate sources.
+# Ordered manifest of "name:directory" entries. Bootstrap only clones missing
+# repositories; developers run each repository's setup on demand. Override the
+# manifest or the per-repo *_REPOSITORY variables for forks or alternate sources.
 WORKSPACE_REPOS="${WORKSPACE_REPOS:-gc-deploy:gc-deploy
 gc-docs:gc-docs
 gc-explorer:gc-explorer
@@ -146,34 +145,6 @@ clone_if_missing() {
   GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" git clone "$repository" "$destination"
 }
 
-setup_repo_once() {
-  local name="$1"
-  local dir="$2"
-  local marker="$STATE_DIR/$name-setup-v1.complete"
-
-  if [[ -f "$marker" ]]; then
-    log "$name first-run setup already completed"
-    return
-  fi
-
-  (
-    cd "$dir"
-
-    if [[ -f script/setup-dev ]]; then
-      log "running $name-owned setup script script/setup-dev"
-      bash script/setup-dev
-    elif [[ -f pnpm-lock.yaml ]]; then
-      log "installing $name dependencies with pnpm"
-      pnpm install --frozen-lockfile || pnpm install
-    elif [[ -f package-lock.json ]]; then
-      log "installing $name dependencies with npm"
-      npm ci --ignore-scripts || npm install --ignore-scripts
-    else
-      log "$name has no recognized setup script or package manifest; skipping dependency installation"
-    fi
-  )
-  touch "$marker"
-}
 
 wait_for_database() {
   local host="$1" user="$2" db="$3"
@@ -210,11 +181,6 @@ main() {
   # created by gc-workspace-seed-testdb below.
   wait_for_database db postgres guardianconnector
 
-  while IFS= read -r entry; do
-    name="${entry%%:*}"
-    dir="${entry#*:}"
-    setup_repo_once "$name" "$WORKSPACE_ROOT/$dir"
-  done <<<"$WORKSPACE_REPOS"
 
   if [[ -d "$WORKSPACE_ROOT/gc-explorer" ]]; then
     /usr/local/bin/gc-workspace-seed-testdb

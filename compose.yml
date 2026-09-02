@@ -46,10 +46,10 @@ services:
         target: /workspace
       - type: volume
         source: dev_home
-        target: /home/dev
+        target: /home/node
     stdin_open: true
     tty: true
-    user: dev
+    user: node
 
   db:
     image: postgres:17
