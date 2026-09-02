@@ -1,5 +1,4 @@
-# This dockerfile defines a minimal, stable base image
-# .devcontainer.json can be used to bring in additional dev tooling on top as "Features"
+# This Dockerfile defines the stable workspace image and development tools.
 ARG UV_VERSION=0.12.8
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
@@ -9,6 +8,7 @@ COPY --from=uv /uv /uvx /bin/
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+    curl \
     git \
     openssh-client \
     postgresql \
@@ -18,8 +18,16 @@ RUN apt-get update \
 RUN npm install --global "pnpm@${PNPM_VERSION}" \
     && pnpm --version
 
+RUN curl -fsSL https://opencode.ai/install | bash \
+    && install -m 0755 "$HOME/.opencode/bin/opencode" /usr/local/bin/opencode \
+    && rm -rf "$HOME/.opencode"
+
+# Retain the Node image's uid/gid (normally 1000) so persisted volumes remain writable.
+RUN usermod --login developer --home /home/developer --move-home node \
+    && groupmod --new-name developer node
+
 RUN mkdir -p /workspace \
-    && chown node:node /workspace
+    && chown developer:developer /workspace
 
 COPY --chmod=0755 scripts/bootstrap /usr/local/bin/gc-workspace-bootstrap
 COPY --chmod=0755 scripts/seed-testdb /usr/local/bin/gc-workspace-seed-testdb
@@ -28,6 +36,6 @@ COPY workspace-root/ /usr/local/share/gc-workspace/workspace-root/
 ENV LANG=C.UTF-8
 
 WORKDIR /workspace
-USER node
+USER developer
 
 CMD ["sleep", "infinity"]

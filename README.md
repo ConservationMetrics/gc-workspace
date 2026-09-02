@@ -46,15 +46,15 @@ The goal is to provide an isolated container to safely run an agent (no `docker.
 
 ## How it works
 
-- Dockerfile defines a base image.  
-- Devcontainer.json defines `postCreateCommand`, additional installs (called "Features"), and other basic configs for ssh etc.  
+- Dockerfile defines the workspace image and development tools.  
+- Devcontainer.json defines `postCreateCommand` and SSH forwarding configuration.  
 - A `compose.yml` defines two services: `workspace` and `db`
 
 `workspace` is where editors and agents do work and access the filesystem. `db` is a sidecar for running tests or for serving your applications with seeded data.
 
 In the postcreate bootstrap command, `gc-` projects are cloned into the workspace (using your ssh agent) and the repos are persisted inside a named Docker volume `gc-workspace-data`. The volume is persisted on your host machine so you can reset the workspace without losing your work.
 
-Your devcontainer tooling finds `.devcontainer/devcontainer.json`, starts the services, and connects the editor to the `node` linux user. It also invokes a bootstrap script we've defined, via `postCreateCommand`.
+Your devcontainer tooling finds `.devcontainer/devcontainer.json`, starts the services, and connects the editor to the `developer` linux user. It also invokes a bootstrap script we've defined, via `postCreateCommand`.
 
 ## Repositories and databases
 
@@ -86,7 +86,7 @@ GC_EXPLORER_REPOSITORY='git@github.com:your-account/gc-explorer.git'
 Named volumes have explicit names:
 
 - `gc-workspace-data` stores Git clones, agent skills, and test-database seed markers.
-- `gc-workspace-dev-home` stores developer configuration and caches.
+- `gc-workspace-dev-home` stores developer configuration, credentials, and caches so tool setup (including OpenCode sign-in) survives container recreation.
 - `gc-workspace-postgres` stores dev and test database state.
 
 Recreating the containers (`devcontainer up --remove-existing-container` or equivalent) preserves these volumes, so Git working trees and uncommitted changes persist. Add `--build-no-cache` when Docker's layer cache must also be discarded. For a full reset, stop the Compose project and delete the volumes from the host:
