@@ -92,10 +92,9 @@ Named volumes have explicit names:
 Recreating the containers (`devcontainer up --remove-existing-container` or equivalent) preserves these volumes, so Git working trees and uncommitted changes persist. Add `--build-no-cache` when Docker's layer cache must also be discarded. For a full reset, stop the Compose project and delete the volumes from the host:
 
 ```sh
-docker volume rm \
-  gc-workspace-data \
-  gc-workspace-dev-home \
-  gc-workspace-postgres
+# Danger, stops workspace and deletes the containers volumes
+# This is destructive
+docker compose down -v
 ```
 
-This permanently deletes all clones, unpushed work, database data, and workspace home state. Removing a marker under `/workspace/.workspace` and rerunning bootstrap reruns just that step.
+To rerun some or all of the bootstrap steps, you can remove the idempotency markers written under `/workspace/.workspace`
