@@ -30,6 +30,7 @@ RUN mkdir -p /workspace \
     && chown developer:developer /workspace
 
 COPY --chmod=0755 scripts/bootstrap /usr/local/bin/gc-workspace-bootstrap
+COPY --chmod=0755 scripts/seed-dev-warehouse /usr/local/bin/gc-workspace-seed-dev-warehouse
 COPY --chmod=0755 scripts/seed-testdb /usr/local/bin/gc-workspace-seed-testdb
 COPY workspace-root/ /usr/local/share/gc-workspace/workspace-root/
 

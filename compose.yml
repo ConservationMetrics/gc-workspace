@@ -14,13 +14,14 @@ services:
     env_file:
       - .env
     environment:
-      # Dev database shared by gc-explorer and gc-landing-page.
+      # Explorer configuration/internal tables and its seeded development
+      # warehouse are separate databases on the shared db service.
       NUXT_DB_HOST: db
       NUXT_DB_PORT: "5432"
       NUXT_DB_USER: postgres
       NUXT_DB_PASSWORD: postgres
       NUXT_CONFIG_DATABASE: guardianconnector
-      NUXT_DATABASE: guardianconnector
+      NUXT_DATABASE: warehouse
       NUXT_DB_SSL: "false"
       # gc-explorer test databases, hosted on the same `db` server as dev
       # (logical isolation, one container). Bootstrap seeds `test_warehouse`

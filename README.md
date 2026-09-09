@@ -66,8 +66,9 @@ Your devcontainer tooling finds `.devcontainer/devcontainer.json`, starts the se
 | `/workspace/gc-landing-page` | Nuxt landing page (Drizzle, Postgres) |
 | `/workspace/gc-scripts-hub` | Windmill Python connectors (requires Python 3.11 and tox) |
 
-- Dev database: `db:5432`, `postgres`/`postgres`, database `guardianconnector`.
-- Test databases (same server, logical isolation): `test_warehouse` (seeded from `gc-explorer/tests/db-seed`) and `guardianconnector_test` (empty; Playwright globalSetup seeds it). The test config DB name is deliberately distinct from the dev `guardianconnector` database so E2E fixture seeding cannot clobber dev data.
+- Explorer config database: `guardianconnector` on `db:5432` (`postgres`/`postgres`). It persists Explorer configuration and internal tables, including user-created incident collections.
+- Explorer development warehouse: `warehouse` on the same server. Bootstrap creates and seeds it from `gc-explorer/tests/db-seed/warehouse.sql` only when it is absent, so imported or edited development data is preserved.
+- Test databases (same server, logical isolation): `test_warehouse` (seeded from `gc-explorer/tests/db-seed`) and `guardianconnector_test` (empty; Playwright globalSetup seeds it). They remain separate from both development databases so E2E fixture seeding cannot clobber dev data.
 
 ## Updating workspace infrastructure
 
@@ -97,4 +98,12 @@ Recreating the containers (`devcontainer up --remove-existing-container` or equi
 docker compose down -v
 ```
 
-To rerun some or all of the bootstrap steps, you can remove the idempotency markers written under `/workspace/.workspace`
+To replace only the Explorer development warehouse with its fixture data, run from the host:
+
+```sh
+docker compose exec workspace gc-workspace-seed-dev-warehouse --reset
+```
+
+This drops and recreates only the literal `warehouse` database; it preserves Explorer configuration and incident collections in `guardianconnector` and leaves the E2E databases untouched.
+
+To rerun test-database bootstrap seeding, you can remove its idempotency marker under `/workspace/.workspace`.

@@ -24,7 +24,8 @@ DB_USER="${NUXT_TEST_DB_USER:-postgres}"
 DB_PASSWORD="${NUXT_TEST_DB_PASSWORD:-postgres}"
 DB_NAME="${NUXT_TEST_DATABASE:-test_warehouse}"
 CONFIG_DB_NAME="${NUXT_TEST_CONFIG_DATABASE:-guardianconnector_test}"
-DEV_DB_NAME="${NUXT_DATABASE:-guardianconnector}"
+DEV_WAREHOUSE_DB="${NUXT_DATABASE:-warehouse}"
+DEV_CONFIG_DB="${NUXT_CONFIG_DATABASE:-guardianconnector}"
 
 log() {
   printf '[gc-workspace-seed-testdb] %s\n' "$*"
@@ -47,10 +48,14 @@ main() {
   [[ -d "$SEED_DIR" ]] || fail "missing seed directory $SEED_DIR"
   mkdir -p "$STATE_DIR"
 
-  [[ "$DB_NAME" != "$DEV_DB_NAME" ]] ||
-    fail "test database name must differ from the dev database '$DEV_DB_NAME'"
-  [[ "$CONFIG_DB_NAME" != "$DEV_DB_NAME" ]] ||
-    fail "test config database name must differ from the dev database '$DEV_DB_NAME'"
+  [[ "$DB_NAME" != "$DEV_WAREHOUSE_DB" ]] ||
+    fail "test warehouse database must differ from the dev warehouse '$DEV_WAREHOUSE_DB'"
+  [[ "$DB_NAME" != "$DEV_CONFIG_DB" ]] ||
+    fail "test warehouse database must differ from the dev config database '$DEV_CONFIG_DB'"
+  [[ "$CONFIG_DB_NAME" != "$DEV_WAREHOUSE_DB" ]] ||
+    fail "test config database must differ from the dev warehouse '$DEV_WAREHOUSE_DB'"
+  [[ "$CONFIG_DB_NAME" != "$DEV_CONFIG_DB" ]] ||
+    fail "test config database must differ from the dev config database '$DEV_CONFIG_DB'"
 
   if [[ -f "$MARKER" ]]; then
     log "test database seeding already completed"

@@ -12,8 +12,8 @@ Before inspecting or editing a project, read the `AGENTS.md` or `CONTRIBUTING.md
 
 ## Databases
 
-- Development Postgres runs as the `db` Compose service: host `db`, port `5432`, user `postgres`, password `postgres`, database `guardianconnector`. The `NUXT_DB_*` variables are already set for it.
-- Test databases live on the same `db` server: `test_warehouse` (seeded from `gc-explorer/tests/db-seed`) and `guardianconnector_test` (created empty; Playwright globalSetup seeds it). The test config DB is deliberately distinct from the dev `guardianconnector` database — never point tests at the dev DB name.
+- Development Postgres runs as the `db` Compose service: host `db`, port `5432`, user `postgres`, password `postgres`. Explorer uses `guardianconnector` for persistent configuration and internal tables (including incidents), and `warehouse` for replaceable seeded development data. The `NUXT_DB_*`, `NUXT_CONFIG_DATABASE`, and `NUXT_DATABASE` variables are already set for this split.
+- Test databases live on the same `db` server: `test_warehouse` (seeded from `gc-explorer/tests/db-seed`) and `guardianconnector_test` (created empty; Playwright globalSetup seeds it). Never point tests at either development database.
 
 ## Validation quick reference
 

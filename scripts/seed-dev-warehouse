@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Creates Explorer's replaceable local development warehouse only when it does
+# not exist. The fixture remains owned by gc-explorer. Use --reset to replace
+# only the literal warehouse database with fresh fixture data.
+set -euo pipefail
+
+WORKSPACE_ROOT="/workspace"
+EXPLORER_DIR="$WORKSPACE_ROOT/gc-explorer"
+WAREHOUSE_DB="warehouse"
+WAREHOUSE_SEED_FILE="$EXPLORER_DIR/tests/db-seed/warehouse.sql"
+
+DB_HOST="${NUXT_DB_HOST:-db}"
+DB_PORT="${NUXT_DB_PORT:-5432}"
+DB_USER="${NUXT_DB_USER:-postgres}"
+DB_PASSWORD="${NUXT_DB_PASSWORD:-postgres}"
+
+log() {
+  printf '[gc-workspace-seed-dev-warehouse] %s\n' "$*"
+}
+
+fail() {
+  printf '[gc-workspace-seed-dev-warehouse] error: %s\n' "$*" >&2
+  exit 1
+}
+
+psql_exec() {
+  PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -v ON_ERROR_STOP=1 "$@"
+}
+
+wait_for_database() {
+  local attempt
+
+  for attempt in $(seq 1 60); do
+    if PGPASSWORD="$DB_PASSWORD" pg_isready -q -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d postgres; then
+      return
+    fi
+
+    sleep 1
+  done
+
+  fail "Postgres at $DB_HOST:$DB_PORT did not become ready"
+}
+
+warehouse_exists() {
+  psql_exec -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'warehouse'" | grep -q 1
+}
+
+reset=false
+
+case "${1:-}" in
+  "")
+    ;;
+  --reset)
+    reset=true
+    ;;
+  *)
+    fail "usage: gc-workspace-seed-dev-warehouse [--reset]"
+    ;;
+esac
+
+[[ -f "$WAREHOUSE_SEED_FILE" ]] ||
+  fail "missing warehouse fixture $WAREHOUSE_SEED_FILE"
+
+wait_for_database
+
+if warehouse_exists; then
+  if [[ "$reset" != true ]]; then
+    log "warehouse already exists; preserving development data"
+    exit 0
+  fi
+
+  log "resetting warehouse"
+  psql_exec -d postgres -c 'DROP DATABASE "warehouse" WITH (FORCE);'
+fi
+
+log "creating warehouse"
+psql_exec -d postgres -c 'CREATE DATABASE "warehouse";'
+
+if ! psql_exec -d "$WAREHOUSE_DB" -f "$WAREHOUSE_SEED_FILE"; then
+  log "warehouse import failed; removing incomplete database"
+  psql_exec -d postgres -c 'DROP DATABASE IF EXISTS "warehouse" WITH (FORCE);' ||
+    log "warning: failed to remove incomplete warehouse database"
+  fail "warehouse fixture import failed"
+fi
+
+log "development warehouse seeding complete"
