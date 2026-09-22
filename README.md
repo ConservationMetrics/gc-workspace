@@ -56,6 +56,20 @@ In the postcreate bootstrap command, `gc-` projects are cloned into the workspac
 
 Your devcontainer tooling finds `.devcontainer/devcontainer.json`, starts the services, and connects the editor to the `developer` linux user. It also invokes a bootstrap script we've defined, via `postCreateCommand`.
 
+### Global npm packages
+
+The image configures npm's global prefix as `/home/developer/.npm-global`, which is writable by the `developer` user. This lets you install tools such as Windmill without root access:
+
+```sh
+npm install --global windmill-cli
+```
+
+If the workspace container was created before this setting was added, rebuild and recreate it from the host checkout so the updated Dockerfile is used:
+
+```sh
+devcontainer up --remove-existing-container --build-no-cache
+```
+
 ## Repositories and databases
 
 | Path | Stack |

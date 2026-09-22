@@ -26,8 +26,12 @@ RUN curl -fsSL https://opencode.ai/install | bash \
 RUN usermod --login developer --home /home/developer --move-home node \
     && groupmod --new-name developer node
 
-RUN mkdir -p /workspace \
-    && chown developer:developer /workspace
+# Keep global npm installs available to the non-root development user.
+ENV NPM_CONFIG_PREFIX=/home/developer/.npm-global
+ENV PATH=/home/developer/.npm-global/bin:${PATH}
+
+RUN mkdir -p /home/developer/.npm-global /workspace \
+    && chown -R developer:developer /home/developer/.npm-global /workspace
 
 COPY --chmod=0755 scripts/bootstrap /usr/local/bin/gc-workspace-bootstrap
 COPY --chmod=0755 scripts/seed-dev-warehouse /usr/local/bin/gc-workspace-seed-dev-warehouse
