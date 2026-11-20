@@ -11,7 +11,7 @@ This directory is a multi-repository development workspace. Each project is an i
 - `/workspace/gc-programs`: Indigenous Guardianship Program partner materials, workflows, and research.
 - `/workspace/gc-scripts-hub`: Windmill Python scripts and connectors (requires Python 3.11 and tox; these are intentionally not part of the initial workspace baseline).
 
-Before inspecting or editing a project, read the `AGENTS.md` or `CONTRIBUTING.md` in that project's root and follow it in addition to this file. Project guidance takes precedence for files within that project.
+Before inspecting or editing a project, read the `AGENTS.md` in that project's root and follow it in addition to this file. Project guidance takes precedence for files within that project.
 
 ## Databases
 
