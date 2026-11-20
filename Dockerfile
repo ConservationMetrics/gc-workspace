@@ -18,9 +18,6 @@ RUN apt-get update \
 RUN npm install --global "pnpm@${PNPM_VERSION}" \
     && pnpm --version
 
-RUN curl -fsSL https://opencode.ai/install | bash \
-    && install -m 0755 "$HOME/.opencode/bin/opencode" /usr/local/bin/opencode \
-    && rm -rf "$HOME/.opencode"
 
 # Retain the Node image's uid/gid (normally 1000) so persisted volumes remain writable.
 RUN usermod --login developer --home /home/developer --move-home node \
