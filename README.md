@@ -2,6 +2,8 @@
 
 Containerized dev environment for you or your agents to work on Guardian Connector. Powered by Microsoft's open [devcontainer.json specification](https://containers.dev/).
 
+With one command, you can spin up a container that bootstraps itself with Guardian Connector repositories, AGENTS.md, agent skills, and a postgres sidecar for running tests and local development.
+
 ## Why
 
 The goal is to provide an isolated container to safely run an agent in YOLO mode.
