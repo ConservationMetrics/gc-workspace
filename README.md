@@ -3,11 +3,11 @@
 Containerized dev environment for the Guardian Connector projects, powered by Microsoft's open [devcontainer.json specification](https://containers.dev/)
 
 ## Why
-The goal is to provide an isolated container to safely run an agent (no `docker.sock` access).
+The goal is to provide an isolated container to safely run an agent in YOLO mode (no `docker.sock` access).
 
 - Easy and reproducible workspace on any new machine
-- One command: devcontainer.json is already supported by VSCode, Zed and others
-- Your private keys and .env file are on the host, not accessible to an agent
+- Encourage the team to share similar workspace and tooling
+- Keep private keys and .env files on the host, not accessible to an agent or supply-chain attack
 - Reduce the splash radius of a supply-chain attack
 - Discourage version drift between repos and developers
 - Encourage sharing of SKILL.md files, editor and agent configs, useful tools, and a root AGENT.md
@@ -84,6 +84,24 @@ devcontainer up --remove-existing-container --build-no-cache
 - Explorer development warehouse: `warehouse` on the same server. Bootstrap creates and seeds it from `gc-explorer/tests/db-seed/warehouse.sql` only when it is absent, so imported or edited development data is preserved.
 - Test databases (same server, logical isolation): `test_warehouse` (seeded from `gc-explorer/tests/db-seed`) and `guardianconnector_test` (empty; Playwright globalSetup seeds it). They remain separate from both development databases so E2E fixture seeding cannot clobber dev data.
 
+## gc-home file browser QA
+
+Rebuild and reopen the devcontainer from this host checkout to attach the new `gc-workspace-datalake` volume at `/srv/datalake`. Use your editor's rebuild command or `devcontainer up --remove-existing-container` from the host. Do **not** delete the Compose volumes. No changes to the workspace `.env` are needed: Compose already provides the Postgres settings.
+
+Inside the devcontainer, create a sample file without overwriting an existing fixture, then start `gc-home`:
+
+```sh
+mkdir -p /srv/datalake/qa
+( set -C; printf 'site,count\nExample,3\n' > /srv/datalake/qa/example.csv )
+cd /workspace/gc-home
+pnpm install --frozen-lockfile
+NUXT_FILES_ROOT=/srv/datalake NUXT_PUBLIC_AUTH_STRATEGY=none pnpm dev --host 0.0.0.0 --port 3000
+```
+
+Open [localhost:3000/files](http://localhost:3000/files). Port 3000 is already published on host loopback; stop Explorer first if it is using that port. Keep no-auth mode local and put only fake data in this QA volume.
+
+Bootstrap preserves an existing `/workspace/AGENTS.md`. If you already have one, merge the new repo entries and storage notes from [the workspace template](workspace-root/AGENTS.md) rather than replacing your local customizations.
+
 ## Updating workspace infrastructure
 
 This repository is not cloned into the resulting `/workspace`. Make image, Compose, and bootstrap changes from a **host** machine, then recreate the workspace (`devcontainer up --remove-existing-container` or your editor's equivalent. The container deliberately has no Docker access.
@@ -101,8 +119,9 @@ GC_EXPLORER_REPOSITORY='git@github.com:your-account/gc-explorer.git'
 Named volumes have explicit names:
 
 - `gc-workspace-data` stores Git clones, agent skills, and test-database seed markers.
-- `gc-workspace-dev-home` stores developer configuration, credentials, and caches so tool setup (including OpenCode sign-in) survives container recreation.
+- `gc-workspace-dev-home` stores developer configuration, credentials, and caches so user-installed tooling and its settings survive container recreation.
 - `gc-workspace-postgres` stores dev and test database state.
+- `gc-workspace-datalake` stores `gc-home` file browser QA data separately from the Git clones and databases.
 
 Recreating the containers (`devcontainer up --remove-existing-container` or equivalent) preserves these volumes, so Git working trees and uncommitted changes persist. Add `--build-no-cache` when Docker's layer cache must also be discarded. For a full reset, stop the Compose project and delete the volumes from the host:
 

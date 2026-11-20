@@ -27,8 +27,8 @@ RUN usermod --login developer --home /home/developer --move-home node \
 ENV NPM_CONFIG_PREFIX=/home/developer/.npm-global
 ENV PATH=/home/developer/.npm-global/bin:${PATH}
 
-RUN mkdir -p /home/developer/.npm-global /workspace \
-    && chown -R developer:developer /home/developer/.npm-global /workspace
+RUN mkdir -p /home/developer/.npm-global /workspace /srv/datalake \
+    && chown -R developer:developer /home/developer/.npm-global /workspace /srv/datalake
 
 COPY --chmod=0755 scripts/bootstrap /usr/local/bin/gc-workspace-bootstrap
 COPY --chmod=0755 scripts/seed-dev-warehouse /usr/local/bin/gc-workspace-seed-dev-warehouse
