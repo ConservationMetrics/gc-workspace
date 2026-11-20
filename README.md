@@ -88,6 +88,15 @@ devcontainer up --remove-existing-container --build-no-cache
 
 Rebuild and reopen the devcontainer from this host checkout to attach the new `gc-workspace-datalake` volume at `/srv/datalake`. Use your editor's rebuild command or `devcontainer up --remove-existing-container` from the host. Do **not** delete the Compose volumes. No changes to the workspace `.env` are needed: Compose already provides the Postgres settings.
 
+Set these once in `/workspace/gc-home/.env`, keeping any other settings already in that file:
+
+```dotenv
+NUXT_FILES_ROOT=/srv/datalake
+NUXT_PUBLIC_AUTH_STRATEGY=none
+NUXT_HOST=0.0.0.0
+NUXT_PORT=3000
+```
+
 Inside the devcontainer, create a sample file without overwriting an existing fixture, then start `gc-home`:
 
 ```sh
@@ -95,7 +104,7 @@ mkdir -p /srv/datalake/qa
 ( set -C; printf 'site,count\nExample,3\n' > /srv/datalake/qa/example.csv )
 cd /workspace/gc-home
 pnpm install --frozen-lockfile
-NUXT_FILES_ROOT=/srv/datalake NUXT_PUBLIC_AUTH_STRATEGY=none pnpm dev --host 0.0.0.0 --port 3000
+pnpm run dev
 ```
 
 Open [localhost:3000/files](http://localhost:3000/files). Port 3000 is already published on host loopback; stop Explorer first if it is using that port. Keep no-auth mode local and put only fake data in this QA volume.

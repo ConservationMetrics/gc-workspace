@@ -21,6 +21,6 @@ Before inspecting or editing a project, read the `AGENTS.md` in that project's r
 ## gc-home file storage
 
 - `/srv/datalake` is a writable, persistent Compose volume (`gc-workspace-datalake`) for fake QA files, separate from `/workspace` and Postgres. Recreate the devcontainer to attach it; do not delete volumes.
-- Inside the container, run `cd /workspace/gc-home` and `NUXT_FILES_ROOT=/srv/datalake NUXT_PUBLIC_AUTH_STRATEGY=none pnpm dev --host 0.0.0.0 --port 3000`. The workspace already supplies the database settings. Open `http://localhost:3000/files`; stop Explorer first if it is using port 3000. Use no-auth mode only for local QA.
+- In `/workspace/gc-home/.env`, set `NUXT_FILES_ROOT=/srv/datalake`, `NUXT_PUBLIC_AUTH_STRATEGY=none`, `NUXT_HOST=0.0.0.0`, and `NUXT_PORT=3000` once for local QA. Then run `pnpm run dev` from `/workspace/gc-home` and open `http://localhost:3000/files`. The workspace supplies the database settings; stop Explorer first if it is using port 3000.
 
 Keep changes scoped to the repository responsible for the behavior. Check Git status and run validation separately in every repository you modify. Do not assume commands run from `/workspace` apply across repositories, and never commit generated files, dependencies, secrets, or local environment files.
