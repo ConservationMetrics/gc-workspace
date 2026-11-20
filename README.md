@@ -1,6 +1,6 @@
 # gc-workspace
 
-Containerized dev environment for the Guardian Connector projects, powered by Microsoft's open [devcontainer.json specification](https://containers.dev/).
+Containerized dev environment for you or your agents to work on Guardian Connector. Powered by Microsoft's open [devcontainer.json specification](https://containers.dev/).
 
 ## Why
 
@@ -16,15 +16,14 @@ Benefits:
 This workspace is still not as secure as a virtual machine. A vulnerability could let a rogue agent or malware escape the container and access your host.
 
 - Don't use this workspace to run untrusted prompts (for example, from a Slack bot or multiplayer agent) unless you've deployed it on a secure host.
-- Keep private SSH keys in a secure SSH agent such as [1Password](https://www.1password.dev/get-started/secure-ssh-git-workflows#forward-ssh-requests). Don't store private keys or production secrets in workspace files.
+- Keep private SSH keys in a secure SSH agent such as [1Password](https://www.1password.dev/get-started/secure-ssh-git-workflows#forward-ssh-requests). Don't put them in plaintext on your host machine.
 
 ## Quickstart
 
-1. **Requirements**
-
-   - Docker with Compose v2.
-   - A devcontainer-capable editor (Zed or VS Code), the [Dev Container CLI](https://github.com/devcontainers/cli), or both.
-   - A host SSH agent exposed through `SSH_AUTH_SOCK`, such as the 1Password SSH agent.
+Requirements:
+* [ ] Docker with Compose v2.
+* [ ] A devcontainer-capable editor (Zed or VS Code), the [Dev Container CLI](https://github.com/devcontainers/cli), or both.
+* [ ] A host SSH agent exposed through `SSH_AUTH_SOCK`, such as the 1Password SSH agent.
 
 2. Clone this repo, copy `.env.example` to `.env` on the host, and configure your Git identity and optional public signing key.
 
@@ -76,9 +75,9 @@ Named volumes have explicit names:
 
 ### Datalake storage (optional)
 
-The `gc-home` file browser reads and writes files directly on the filesystem. For local QA, the workspace mounts a volume at `/srv/datalake`.
+The `gc-home` file browser reads and writes to the 'datalake', which is typically `/srv/datalake` on the filesystem.
 
-Inside the workspace, you can create a sample fixture without overwriting an existing file:
+For local QA, the workspace mounts a docker volume to that path. Inside the workspace, you can create sample fixture files there for testing purposes.
 
 ```sh
 mkdir -p /srv/datalake/qa
