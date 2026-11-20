@@ -15,7 +15,8 @@ gc-forge:gc-forge
 gc-home:gc-home
 gc-landing-page:gc-landing-page
 gc-programs:gc-programs
-gc-scripts-hub:gc-scripts-hub}"
+gc-scripts-hub:gc-scripts-hub
+gc-workspace:gc-workspace}"
 
 log() {
   printf '[gc-workspace] %s\n' "$*"
