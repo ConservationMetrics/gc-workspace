@@ -4,11 +4,12 @@ Containerized dev environment for the Guardian Connector projects, powered by Mi
 
 ## Why
 
-The goal is to provide an isolated container to safely run an agent in YOLO mode (no `docker.sock` access).
+The goal is to provide an isolated container to safely run an agent in YOLO mode.
 
-- Set up a reproducible workspace on any new machine.
-- Keep private keys in a host SSH agent instead of mounting them into the container.
-- Share `SKILL.md` files and a standard `AGENTS.md`.
+Benefits: 
+- No `sudo`, no `docker.sock` access, no access tokens nor ssh keys inside the workspace.
+- Easily reproduce a fresh workspace on any new machine.
+- A space for us to share `SKILL.md` files and a standard `AGENTS.md`.
 
 ## Important note on security
 
