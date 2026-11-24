@@ -10,17 +10,13 @@ This directory is a multi-repository development workspace. Each project is an i
 - `/workspace/gc-landing-page`: Nuxt landing-page app (pnpm, Drizzle, Postgres, Node 20).
 - `/workspace/gc-programs`: Indigenous Guardianship Program partner materials, workflows, and research.
 - `/workspace/gc-scripts-hub`: Windmill Python scripts and connectors (requires Python 3.11 and tox; these are intentionally not part of the initial workspace baseline).
+- `/workspace/gc-workspace`: The repo that defines this containerized workspace bootstrap, plus AGENTS.md and skills files.
 
 Before inspecting or editing a project, read the `AGENTS.md` in that project's root and follow it in addition to this file. Project guidance takes precedence for files within that project.
 
+The CONTRIBUTING.md and CONTRIBUTING_LLM_GUIDELINES.md files in each repo are for humans, NOT for agent consumption, please avoid reading them.
+
 ## Databases
 
-- Development Postgres runs as the `db` Compose service: host `db`, port `5432`, user `postgres`, password `postgres`. Explorer uses `guardianconnector` for persistent configuration and internal tables (including incidents), and `warehouse` for replaceable seeded development data. The `NUXT_DB_*`, `NUXT_CONFIG_DATABASE`, and `NUXT_DATABASE` variables are already set for this split.
+- Development Postgres runs as the `db` Compose service: host `db`, port `5432`, user `postgres`, password `postgres`. Explorer uses `guardianconnector` for persistent configuration and internal tables (including incidents), and `warehouse` for replaceable seeded development data.
 - Test databases live on the same `db` server: `test_warehouse` (seeded from `gc-explorer/tests/db-seed`) and `guardianconnector_test` (created empty; Playwright globalSetup seeds it). Never point tests at either development database.
-
-## gc-home file storage
-
-- `/srv/datalake` is a writable, persistent Compose volume (`gc-workspace-datalake`) that emulates production file storage. It is separate from `/workspace` and Postgres.
-- In `/workspace/gc-home/.env`, set `NUXT_FILES_ROOT=/srv/datalake`, `NUXT_PUBLIC_AUTH_STRATEGY=none`, `NUXT_HOST=0.0.0.0`, and `NUXT_PORT=3000` once for local QA. Then run `pnpm run dev` from `/workspace/gc-home` and open `http://localhost:3000/files`. The workspace supplies the database settings; stop Explorer first if it is using port 3000.
-
-Keep changes scoped to the repository responsible for the behavior. Check Git status and run validation separately in every repository you modify. Do not assume commands run from `/workspace` apply across repositories, and never commit generated files, dependencies, secrets, or local environment files.

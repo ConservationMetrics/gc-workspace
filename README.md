@@ -62,9 +62,12 @@ Requirements:
 
 Bootstrap uses your SSH agent to clone missing Guardian Connector repositories into the workspace.
 
+
 Compose passes the host `.env` into the container and supplies the shared Postgres defaults. Put app-specific settings in each repository's `.env` under `/workspace`.
 
 The named Docker volumes persist when you recreate the container. **Do not use `docker compose down -v` unless you intend to delete them.**
+
+ 
 
 ## Persistence and reset
 
@@ -85,6 +88,14 @@ For local QA, the workspace mounts a docker volume to that path. Inside the work
 mkdir -p /srv/datalake/qa
 ( set -C; printf 'site,count\nExample,3\n' > /srv/datalake/qa/example.csv )
 ```
+
+## Updating your workspace
+
+As we commit updates to files in the gc-workspace repo (e.g. AGENTS.md, skills, scripts, etc.), you will want to re-run the bootstrap process bring your workspace up to date.
+
+1. Pull the latest `main` in the host checkout.  
+2. Inside the existing workspace container, move aside any files that you want updated. Moving them preserves any local edits you may have made to those files inside your workspace. 
+3. Run `devcontainer up --remove-existing-container` from the host checkout. When the container is recreated, its post-create bootstrap script will install the missing files from the newly built image. 
 
 ## Contributing to the workspace itself
 
