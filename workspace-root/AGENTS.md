@@ -16,6 +16,8 @@ Before inspecting or editing a project, read the `AGENTS.md` in that project's r
 
 The CONTRIBUTING.md and CONTRIBUTING_LLM_GUIDELINES.md files in each repo are for humans, NOT for agent consumption, please avoid reading them.
 
+Never install a new third party dependency to a package without explicit permission from the user.
+
 ## Databases
 
 - Development Postgres runs as the `db` Compose service: host `db`, port `5432`, user `postgres`, password `postgres`. Explorer uses `guardianconnector` for persistent configuration and internal tables (including incidents), and `warehouse` for replaceable seeded development data.
