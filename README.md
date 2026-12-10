@@ -25,13 +25,16 @@ This workspace is still not as secure as a virtual machine. A vulnerability coul
 Requirements:
 * [ ] Docker with Compose v2.
 * [ ] A devcontainer-capable editor (Zed or VS Code), the [Dev Container CLI](https://github.com/devcontainers/cli), or both.
-* [ ] A host SSH agent exposed through `SSH_AUTH_SOCK`, such as the 1Password SSH agent.
+* [ ] A host SSH agent, like the [1Password SSH agent](https://www.1password.dev/ssh/get-started).
+* [ ] Verify your `SSH_AUTH_SOCK` is correctly exported and that your key is available with `ssh-add -l`. If no keys are visible the workspace bootstrap script will not be able to clone the gc repositories.
 
 2. Clone this repo, copy `.env.example` to `.env` on the host, and configure your Git identity and optional public signing key.
 
    ```dotenv
-   GIT_USER_NAME='Your Name'
-   GIT_USER_EMAIL='you@example.com'
+   GIT_USER_NAME=YourName
+   # Github email alias is strongly recommended, since this will be publically visible.
+   GIT_USER_EMAIL=12346+Username@users.noreply.github.com
+   # Commit signing is recommended
    # GIT_SIGNING_KEY='ssh-ed25519 AAAAC3... 1Password key label'
    ```
 
