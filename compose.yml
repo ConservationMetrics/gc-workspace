@@ -37,7 +37,7 @@ services:
       NUXT_TEST_CONFIG_DATABASE: guardianconnector_test
     ports:
       # Dev servers must bind 0.0.0.0 for these publishes to work.
-      - "127.0.0.1:3000:3000" # gc-explorer or gc-home (one at a time)
+      - "127.0.0.1:3000:3000" # gc-explorer
       - "127.0.0.1:8080:8080" # gc-landing-page (nuxt dev --port 8080)
       - "127.0.0.1:3001:3001" # gc-docs (docusaurus start --port 3001)
     volumes:

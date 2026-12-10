@@ -5,10 +5,7 @@ This directory is a multi-repository development workspace. Each project is an i
 - `/workspace/gc-deploy`: deployment and infrastructure configuration (Auth0, Azure, CapRover, warehouse).
 - `/workspace/gc-docs`: Docusaurus documentation site (pnpm).
 - `/workspace/gc-explorer`: Nuxt app exploring Guardian Connector data views (pnpm, Drizzle, Postgres, Vitest, Playwright).
-- `/workspace/gc-forge`: CMI infrastructure and operations tooling for managed Guardian Connector deployments.
-- `/workspace/gc-home`: central Nuxt app for accessing Guardian Connector apps and browsing shared files (replaces `gc-landing-page`).
 - `/workspace/gc-landing-page`: Nuxt landing-page app (pnpm, Drizzle, Postgres, Node 20).
-- `/workspace/gc-programs`: Indigenous Guardianship Program partner materials, workflows, and research.
 - `/workspace/gc-scripts-hub`: Windmill Python scripts and connectors (requires Python 3.11 and tox; these are intentionally not part of the initial workspace baseline).
 - `/workspace/gc-workspace`: The repo that defines this containerized workspace bootstrap, plus AGENTS.md and skills files.
 

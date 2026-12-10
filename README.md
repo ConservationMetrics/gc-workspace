@@ -60,8 +60,7 @@ Requirements:
 
 `workspace` is where editors and agents do work. `db` is a sidecar for running tests or for serving your applications with seeded data.
 
-Bootstrap uses your SSH agent to clone missing Guardian Connector repositories into the workspace.
-
+Bootstrap uses your SSH agent to clone missing public Guardian Connector repositories into the workspace.
 
 Compose passes the host `.env` into the container and supplies the shared Postgres defaults. Put app-specific settings in each repository's `.env` under `/workspace`.
 
@@ -76,13 +75,11 @@ Named volumes have explicit names:
 - `gc-workspace-data` stores Git clones, agent skills, and test-database seed markers.
 - `gc-workspace-dev-home` stores developer configuration, credentials, and caches so user-installed tooling and its settings survive container recreation.
 - `gc-workspace-postgres` stores dev and test database state.
-- `gc-workspace-datalake` stores `gc-home` file browser QA data separately from the Git clones and databases.
+- `gc-workspace-datalake` stores local file browser QA data separately from the Git clones and databases.
 
 ### Datalake storage (optional)
 
-The `gc-home` file browser reads and writes to the 'datalake', which is typically `/srv/datalake` on the filesystem.
-
-For local QA, the workspace mounts a docker volume to that path. Inside the workspace, you can create sample fixture files there for testing purposes.
+The workspace mounts a Docker volume at `/srv/datalake` for local file browser QA. You can create fixture files there from inside the workspace.
 
 ```sh
 mkdir -p /srv/datalake/qa
