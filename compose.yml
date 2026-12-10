@@ -24,11 +24,8 @@ services:
       NUXT_DATABASE: warehouse
       NUXT_DB_SSL: "false"
       # gc-explorer test databases, hosted on the same `db` server as dev
-      # (logical isolation, one container). Bootstrap seeds `test_warehouse`
-      # from gc-explorer/tests/db-seed and creates an empty config database
-      # for Playwright globalSetup. The config DB name must stay distinct from
-      # the dev `guardianconnector` database, or E2E fixture seeding would
-      # clobber dev data.
+      # Bootstrap creates missing test databases; Playwright specs create
+      # their own warehouse fixtures. Keep test databases separate from dev.
       NUXT_TEST_DB_HOST: db
       NUXT_TEST_DB_PORT: "5432"
       NUXT_TEST_DB_USER: postgres

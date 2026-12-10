@@ -179,14 +179,14 @@ main() {
   done <<<"$WORKSPACE_REPOS"
 
   # Explorer configuration, development warehouse, and test databases share
-  # the db service. The seed commands create their own isolated databases.
+  # the db service. The setup commands create missing databases without fixtures.
   wait_for_database db postgres guardianconnector
 
   if [[ -d "$WORKSPACE_ROOT/gc-explorer" ]]; then
     /usr/local/bin/gc-workspace-seed-dev-warehouse
     /usr/local/bin/gc-workspace-seed-testdb
   else
-    log "gc-explorer not present; skipping warehouse and test database seeding"
+    log "gc-explorer not present; skipping warehouse and test database setup"
   fi
 
   log "bootstrap complete; dev servers and agents start manually"

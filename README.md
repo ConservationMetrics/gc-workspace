@@ -67,6 +67,8 @@ Bootstrap uses your SSH agent to clone missing public Guardian Connector reposit
 
 Compose passes the host `.env` into the container and supplies the shared Postgres defaults. Put app-specific settings in each repository's `.env` under `/workspace`.
 
+Bootstrap creates missing Explorer databases without importing a shared fixture. The development `warehouse` starts empty for local data, and Playwright specs create the warehouse tables and views they need in `test_warehouse`, separate from the `guardianconnector_test` config database. Existing databases are preserved.
+
 The named Docker volumes persist when you recreate the container. **Do not use `docker compose down -v` unless you intend to delete them.**
 
  
@@ -75,7 +77,7 @@ The named Docker volumes persist when you recreate the container. **Do not use `
 
 Named volumes have explicit names:
 
-- `gc-workspace-data` stores Git clones, agent skills, and test-database seed markers.
+- `gc-workspace-data` stores Git clones and agent skills.
 - `gc-workspace-dev-home` stores developer configuration, credentials, and caches so user-installed tooling and its settings survive container recreation.
 - `gc-workspace-postgres` stores dev and test database state.
 - `gc-workspace-datalake` stores local file browser QA data separately from the Git clones and databases.

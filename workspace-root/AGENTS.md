@@ -17,5 +17,5 @@ Never install a new third party dependency to a package without explicit permiss
 
 ## Databases
 
-- Development Postgres runs as the `db` Compose service: host `db`, port `5432`, user `postgres`, password `postgres`. Explorer uses `guardianconnector` for persistent configuration and internal tables (including incidents), and `warehouse` for replaceable seeded development data.
-- Test databases live on the same `db` server: `test_warehouse` (seeded from `gc-explorer/tests/db-seed`) and `guardianconnector_test` (created empty; Playwright globalSetup seeds it). Never point tests at either development database.
+- Development Postgres runs as the `db` Compose service: host `db`, port `5432`, user `postgres`, password `postgres`. Explorer uses `guardianconnector` for persistent configuration and internal tables (including incidents), and `warehouse` for local development data (empty on first creation).
+- Test databases live on the same `db` server: `test_warehouse` (Playwright specs create their own tables and views) and `guardianconnector_test` (the separate test config database). Never point tests at either development database.

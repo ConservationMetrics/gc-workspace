@@ -1,22 +1,8 @@
 #!/usr/bin/env bash
-# gc-explorer test databases on the Compose `db` service. Replicates the
-# relevant initdb.d behavior of gc-explorer/docker-compose.tests.yml over the
-# network: `test_warehouse` is dropped, recreated, and seeded from
-# tests/db-seed/warehouse.sql. An empty test config database is created if
-# absent; Playwright globalSetup applies its fixtures there.
-# The config DB name must stay distinct from the dev `guardianconnector`
-# database, or E2E fixture seeding would clobber dev data. Idempotent and
-# gated by a marker file; remove the marker to reseed.
+# Create missing Explorer test databases on the Compose db service.
+# Playwright specs create the warehouse tables and views they need.
 set -euo pipefail
 
-WORKSPACE_ROOT="/workspace"
-STATE_DIR="$WORKSPACE_ROOT/.workspace"
-EXPLORER_DIR="$WORKSPACE_ROOT/gc-explorer"
-SEED_DIR="$EXPLORER_DIR/tests/db-seed"
-WAREHOUSE_SEED_FILE="$SEED_DIR/warehouse.sql"
-# v3: apply only the warehouse dump. The other SQL files belong to initdb and
-# Playwright globalSetup, respectively.
-MARKER="$STATE_DIR/testdb-seed-v3.complete"
 
 DB_HOST="${NUXT_TEST_DB_HOST:-db}"
 DB_PORT="${NUXT_TEST_DB_PORT:-5432}"
@@ -44,9 +30,17 @@ database_exists() {
   psql_exec -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='$1'" | grep -q 1
 }
 
+ensure_database() {
+  local name="$1"
+  if database_exists "$name"; then
+    log "$name already exists; preserving it"
+  else
+    log "creating empty $name"
+    psql_exec -d postgres -c "CREATE DATABASE \"$name\";"
+  fi
+}
+
 main() {
-  [[ -d "$SEED_DIR" ]] || fail "missing seed directory $SEED_DIR"
-  mkdir -p "$STATE_DIR"
 
   [[ "$DB_NAME" != "$DEV_WAREHOUSE_DB" ]] ||
     fail "test warehouse database must differ from the dev warehouse '$DEV_WAREHOUSE_DB'"
@@ -57,28 +51,12 @@ main() {
   [[ "$CONFIG_DB_NAME" != "$DEV_CONFIG_DB" ]] ||
     fail "test config database must differ from the dev config database '$DEV_CONFIG_DB'"
 
-  if [[ -f "$MARKER" ]]; then
-    log "test database seeding already completed"
-    return
-  fi
+  [[ "$DB_NAME" != "$CONFIG_DB_NAME" ]] ||
+    fail "test warehouse and test config databases must differ"
 
-  log "recreating $DB_NAME"
-  psql_exec -d postgres -c "DROP DATABASE IF EXISTS \"$DB_NAME\" WITH (FORCE);"
-  psql_exec -d postgres -c "CREATE DATABASE \"$DB_NAME\";"
-
-  [[ -f "$WAREHOUSE_SEED_FILE" ]] || fail "missing warehouse seed $WAREHOUSE_SEED_FILE"
-  log "applying $(basename "$WAREHOUSE_SEED_FILE") to $DB_NAME"
-  psql_exec -d "$DB_NAME" -f "$WAREHOUSE_SEED_FILE"
-
-  if ! database_exists "$CONFIG_DB_NAME"; then
-    log "creating empty $CONFIG_DB_NAME test config database"
-    psql_exec -d postgres -c "CREATE DATABASE \"$CONFIG_DB_NAME\";"
-  else
-    log "$CONFIG_DB_NAME test config database already exists"
-  fi
-
-  touch "$MARKER"
-  log "test database seeding complete"
+  ensure_database "$DB_NAME"
+  ensure_database "$CONFIG_DB_NAME"
+  log "test databases are ready"
 }
 
 main "$@"
