@@ -8,7 +8,8 @@ With one command, you can spin up a container that bootstraps itself with Guardi
 
 The goal is to provide an isolated container to safely run an agent in YOLO mode.
 
-Benefits: 
+Benefits:
+
 - No `sudo`, no `docker.sock` access, no access tokens nor ssh keys inside the workspace.
 - Easily reproduce a fresh workspace on any new machine.
 - A space for us to share `SKILL.md` files and a standard `AGENTS.md`.
@@ -22,13 +23,26 @@ This workspace is still not as secure as a virtual machine. A vulnerability coul
 
 ## Quickstart
 
-Requirements:
-* [ ] Docker with Compose v2.
-* [ ] A devcontainer-capable editor (Zed or VS Code), the [Dev Container CLI](https://github.com/devcontainers/cli), or both.
-* [ ] A host SSH agent, such as OpenSSH `ssh-agent` or the [1Password SSH agent](https://www.1password.dev/ssh/get-started).
-* [ ] Make sure `SSH_AUTH_SOCK` is exported in the environment that launches the devcontainer and that `ssh-add -l` lists a key registered with GitHub. If you use OpenSSH and your key isn't listed, run `ssh-add ~/.ssh/id_ed25519` (or use your key's actual path). A usable key is required to clone the repositories over SSH into your new workspace.
+### Requirements
 
-2. Clone this repo, copy `.env.example` to `.env` on the host, and configure your Git identity and optional public signing key.
+- [ ] Docker with Compose v2.
+- [ ] A devcontainer-capable editor (Zed or VS Code), the [Dev Container CLI](https://github.com/devcontainers/cli), or both.
+- [ ] A host SSH agent, such as OpenSSH `ssh-agent` or the [1Password SSH agent](https://www.1password.dev/ssh/get-started).
+- [ ] Make sure `SSH_AUTH_SOCK` is exported in the environment that launches the devcontainer and that `ssh-add -l` lists a key registered with GitHub. If you use OpenSSH and your key isn't listed, run `ssh-add ~/.ssh/id_ed25519` (or use your key's actual path). A usable key is required to clone the repositories over SSH into your new workspace.
+
+  > [!TIP]
+  >
+  > Run:
+  >
+  > ```bash
+  > echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"; ssh-add -l; ssh -T -o BatchMode=yes -o ConnectTimeout=10 git@github.com 2>&1 | head -2
+  > ```
+  >
+  > to verify your `SSH_AUTH_SOCK` is exported and that you've successfully authenticated with GitHub.
+
+### Setup
+
+1. Clone this repo, copy `.env.example` to `.env` on the host, and configure your Git identity and optional public signing key.
 
    ```sh
    GIT_USER_NAME=YourName
@@ -38,7 +52,7 @@ Requirements:
    GIT_SIGNING_KEY='ssh-ed25519 AAAA123...abcd SSH Key'
    ```
 
-3. Start or recreate the workspace from a host checkout of this repository:
+2. Start or recreate the workspace from a host checkout of this repository:
 
    **CLI:**
 
@@ -49,7 +63,7 @@ Requirements:
 
    **Editor:** Use your editor's command to open the repository in a devcontainer.
 
-4. **Optional:** Connect to the workspace from your terminal:
+3. **Optional:** Connect to the workspace from your terminal:
 
    ```sh
    devcontainer exec bash
@@ -70,8 +84,6 @@ Compose passes the host `.env` into the container and supplies the shared Postgr
 Bootstrap creates missing Explorer databases without importing a shared fixture. The development `warehouse` starts empty for local data, and Playwright specs create the warehouse tables and views they need in `test_warehouse`, separate from the `guardianconnector_test` config database. Existing databases are preserved.
 
 The named Docker volumes persist when you recreate the container. **Do not use `docker compose down -v` unless you intend to delete them.**
-
- 
 
 ## Persistence and reset
 
@@ -103,4 +115,4 @@ As we commit updates to files in the gc-workspace repo (e.g. AGENTS.md, skills, 
 If you edit `gc-workspace` from inside the devcontainer, sync those changes to your host checkout before recreating the container:
 
 1. `git push` your commits to the `gc-workspace` remote repo and `pull` to your host checkout.
-3. `devcontainer up --remove-existing-container`
+2. `devcontainer up --remove-existing-container`
